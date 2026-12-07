@@ -7,10 +7,44 @@ use std::{
 };
 
 use anyhow::{Context, bail};
-use manual_data_gen::{DocType, ManualFile};
+use manual_data_gen::{AdcVrselOption, DocType, Memory, MemoryAccess, MemoryMapping};
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
+
+/// Manually entered data.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ManualFile {
+    /// Documentation for the chip.
+    pub docs: BTreeMap<DocType, String>,
+
+    /// [`Memory::flash`](manual_data_gen::Memory::flash)
+    #[serde(default)]
+    pub flash: BTreeMap<String, BTreeMap<MemoryAccess, MemoryMapping>>,
+
+    /// [`Memory::ram`](manual_data_gen::Memory::ram)
+    #[serde(default)]
+    pub ram: BTreeMap<String, BTreeMap<MemoryAccess, MemoryMapping>>,
+
+    /// MSPM0/33 specific data.
+    pub msp: Option<MspData>,
+}
+
+/// MSPM0/33 specific data
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MspData {
+    pub adc: MspAdcData,
+
+    /// ROM functions available on this chip and their address.
+    #[serde(default)]
+    pub rom_functions: BTreeMap<String, u32>,
+}
+
+/// MSPM0/33 specific ADC data
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MspAdcData {
+    pub vrsel: AdcVrselOption,
+}
 
 fn main() -> anyhow::Result<()> {
     let output = PathBuf::from("build/data2");
@@ -40,6 +74,9 @@ fn main() -> anyhow::Result<()> {
     let files = read_data(&entries).context("reading manual data")?;
     warn_missing_important_docs_and_validate_urls(&files);
 
+    println!("Verifying MSP memory info is valid");
+    warn_msp_memory_issues(&files);
+
     println!("Writing docs");
     write_docs(&output, &files)?;
     println!("Writing MSP rom functions");
@@ -49,6 +86,9 @@ fn main() -> anyhow::Result<()> {
 
     println!("Writing all_errata.json");
     write_all_errata(&output, &errata)?;
+
+    println!("Writing memory info");
+    write_memory(&output, &files)?;
 
     Ok(())
 }
@@ -134,6 +174,113 @@ fn read_errata(errata_path: &Path) -> anyhow::Result<BTreeMap<String, Vec<String
     }
 
     Ok(errata)
+}
+
+fn warn_msp_memory_issues(files: &Vec<(&PathBuf, ManualFile)>) {
+    for (path, file) in files.iter() {
+        let name = path.file_stem().unwrap().to_string_lossy();
+
+        if !name.starts_with("MSPM") {
+            continue;
+        }
+
+        if file.ram.is_empty() {
+            println!("warn: {name} ram has no regions");
+            continue;
+        }
+
+        if file.flash.is_empty() {
+            println!("warn: {name} flash has no regions");
+            continue;
+        }
+
+        for (region, accesses) in file.ram.iter() {
+            if accesses.is_empty() {
+                println!("warn: {name} ram region \"{region}\" has no access mappings defined");
+                continue;
+            }
+
+            if !accesses.keys().any(|&v| v != MemoryAccess::Code) {
+                println!("warn: {name} ram region \"{region}\" has no non-code mappings defined");
+            }
+
+            for (access, mapping) in accesses.iter() {
+                if let Some(ref retention) = mapping.retention {
+                    const VALID_RETENIONS: &[&str] = &["sleep", "stop", "standby"];
+
+                    if !VALID_RETENIONS.contains(&retention.as_str()) {
+                        println!(
+                            "warn: {name} ram region \"{region}\" defines \"{access:?}\" mapping with invalid retention \"{retention}\""
+                        );
+                    }
+                }
+
+                if mapping.length == 0 {
+                    println!(
+                        "error: {name} ram region \"{region}\" defines \"{access:?}\" mapping has 0 length"
+                    );
+                }
+            }
+        }
+
+        for (region, accesses) in file.flash.iter() {
+            if accesses.is_empty() {
+                println!("warn: {name} flash region \"{region}\" has no access mappings defined");
+                continue;
+            }
+
+            if !accesses.keys().any(|&v| v != MemoryAccess::Code) {
+                println!("warn: {name} flash region \"{region}\" has no non-code mappings defined");
+            }
+
+            for (access, mapping) in accesses.iter() {
+                if mapping.retention.is_some() {
+                    println!(
+                        "warn: {name} flash region \"{region}\" defines \"{access:?}\" mapping with retention. Flash is always retained"
+                    );
+                }
+
+                if mapping.length == 0 {
+                    println!(
+                        "error: {name} flash region \"{region}\" defines \"{access:?}\" mapping has 0 length"
+                    );
+                }
+            }
+        }
+
+        // match datasheet {
+        //     Some(url) => {
+        //         if !REGEX.is_match(url) {
+        //             println!("warn: {} datasheet has malformed url", name);
+        //         }
+        //     }
+        //     None => println!("warn: {} has no datasheet field", name),
+        // }
+
+        // match reference_manual {
+        //     Some(url) => {
+        //         if !REGEX.is_match(url) {
+        //             println!("warn: {} reference_manual has malformed url", name);
+        //         }
+        //     }
+        //     None => println!("warn: {} has no reference_manual field", name),
+        // }
+
+        // match errata {
+        //     Some(url) => {
+        //         if !REGEX.is_match(url) {
+        //             println!("warn: {} errata has malformed url", name);
+        //         }
+        //     }
+        //     None => println!("warn: {} has no errata field", name),
+        // }
+
+        // if let Some(url) = file.docs.get(&DocType::SafetyManual)
+        //     && !REGEX.is_match(url)
+        // {
+        //     println!("warn: {} safety_manual has malformed url", name);
+        // }
+    }
 }
 
 fn warn_missing_important_docs_and_validate_urls(files: &Vec<(&PathBuf, ManualFile)>) {
@@ -259,8 +406,7 @@ fn write_msp_errata(
                 return Ok(());
             };
 
-            let serialized =
-                serde_json::to_string_pretty(errata).context("serializing data")?;
+            let serialized = serde_json::to_string_pretty(errata).context("serializing data")?;
             fs::write(&errata_file, serialized)
                 .with_context(|| format!("create file {}", errata_file.display()))?;
         }
@@ -269,14 +415,33 @@ fn write_msp_errata(
     })
 }
 
-fn write_all_errata(
-    data_dir: &Path,
-    errata: &BTreeMap<String, Vec<String>>,
-) -> anyhow::Result<()> {
+fn write_all_errata(data_dir: &Path, errata: &BTreeMap<String, Vec<String>>) -> anyhow::Result<()> {
     let all_errata_file = data_dir.join("all_errata.json");
     let serialized = serde_json::to_string_pretty(&errata).context("serializing data")?;
     fs::write(&all_errata_file, serialized)
         .with_context(|| format!("create file {}", all_errata_file.display()))?;
 
     Ok(())
+}
+
+fn write_memory(output_dir: &Path, files: &Vec<(&PathBuf, ManualFile)>) -> anyhow::Result<()> {
+    files.par_iter().try_for_each(|(path, manual_file)| {
+        let path_no_ext = path.with_extension("");
+        let name = path_no_ext.file_stem().unwrap();
+        let dest_dir = output_dir.join(name);
+
+        fs::create_dir_all(&dest_dir)
+            .with_context(|| format!("try create dir {}", dest_dir.display()))?;
+
+        let memory_file = dest_dir.join("memory.json");
+        let memory = Memory {
+            flash: manual_file.flash.clone(),
+            ram: manual_file.ram.clone(),
+        };
+        let serialized = serde_json::to_string_pretty(&memory).context("serializing data")?;
+        fs::write(&memory_file, serialized)
+            .with_context(|| format!("create file {}", memory_file.display()))?;
+
+        Ok(())
+    })
 }
