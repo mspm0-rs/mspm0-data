@@ -85,6 +85,20 @@ fn main() -> anyhow::Result<()> {
         .map(|(gpn, result)| (gpn, result.unwrap()))
         .collect::<Vec<_>>();
 
+    // Write family.json
+    for (gpn, _) in sysconfig_datas.iter() {
+        let device_dir = output.join(gpn.device_name.to_lowercase());
+        let family_json_file_path = device_dir.join("family.json");
+
+        fs::create_dir_all(device_dir).context("create device dir")?;
+
+        fs::write(
+            family_json_file_path,
+            serde_json::to_string_pretty(&gpn.family).context("serializing family json")?,
+        )
+        .context("write family json")?;
+    }
+
     // Get the package data
     let packages: Vec<(&GpnDevice, anyhow::Result<Package>)> = sysconfig_datas
         .par_iter()
@@ -290,11 +304,21 @@ fn get_gpn_devices(part_group: &str, object: &Value) -> anyhow::Result<Vec<GpnDe
                     format!("package entry \"{package}.{part}.legacyPackage\" is not a str")
                 })?;
 
-            let family = CC_CHIP_TO_FAMILY
+            let mut family = CC_CHIP_TO_FAMILY
                 .get(part_group)
                 .map(ToString::to_string)
                 // MSP has the family from the GPN legacy device
                 .unwrap_or_else(|| legacy_device.to_lowercase());
+
+            // Actually mspm0c1105_c1106
+            if family == "msp32g031cx" || family == "msp32c031cx" {
+                family = String::from("mspm0c1105_c1106");
+            }
+
+            // Actually mspm0c110x
+            if family == "msps003fx" {
+                family = String::from("mspm0c110x");
+            }
 
             devices.push(GpnDevice {
                 device_name: target_db_mapping.to_uppercase(),
