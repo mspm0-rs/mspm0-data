@@ -3,6 +3,35 @@ docs:
   reference_manual: https://www.ti.com/lit/pdf/SLAU847
   errata: https://www.ti.com/lit/pdf/SLAZ759
 
+flash:
+  BANK0:
+    ecc: { start: 0x00000000, length: 65536 }
+    unchecked: { start: 0x00400000, length: 65536 }
+    code: { start: 0x00800000, length: 65536 }
+  BANK1:
+    ecc: { start: 0x00010000, length: 65536 }
+    unchecked: { start: 0x00410000, length: 65536 }
+    code: { start: 0x00810000, length: 65536 }
+  NONMAIN:
+    ecc: { start: 0x41C00000, length: 2048 }
+    unchecked: { start: 0x41C1000, length: 2048 }
+    code: { start: 0x41C20000, length: 2048 }
+  FACTORY:
+    ecc: { start: 0x41C40000, length: 512 }
+    unchecked: { start: 0x41C50000, length: 512 }
+    code: { start: 0x41C60000, length: 512 }
+
+ram:
+  BANK0:
+    unchecked: { start: 0x20000000, length: 16384 }
+
 msp:
   adc:
+    temp_channel:
+      ADC0: 11
+    supply_channel:
+      ADC0: 31
+    vref_channels:
+      VREFINT:
+        ADC0: 28
     vrsel: vdd_intref_extref

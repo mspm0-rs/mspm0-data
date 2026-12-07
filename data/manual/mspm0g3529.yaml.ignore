@@ -7,4 +7,3 @@ docs:
 msp:
   adc:
     vrsel: vdd_intref_extref
-

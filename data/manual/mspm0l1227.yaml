@@ -33,4 +33,11 @@ msp:
   adc:
     temp_channel:
       ADC0: 29
+    supply_channel:
+      ADC0: 31
+    vbat_channel:
+      ADC0: 30
+    vref_channels:
+      VREF:
+        ADC0: 28
     vrsel: vdd_intref_extref

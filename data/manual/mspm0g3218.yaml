@@ -5,4 +5,14 @@ docs:
 
 msp:
   adc:
+    temp_channel:
+      ADC0: 11
+    supply_channel:
+      ADC0: 31
+      ADC1: 31
+    vref_channels:
+      VREF1:
+        ADC0: 30
+      VREF2:
+        ADC1: 30
     vrsel: vdd_intref_extref

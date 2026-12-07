@@ -53,4 +53,7 @@ msp:
     supply_channel:
       HSADC0: 31
       HSADC1: 31
+    vbat_channel:
+      HSADC0: 30
+      HSADC1: 30
     vrsel: vdd_intref_extref

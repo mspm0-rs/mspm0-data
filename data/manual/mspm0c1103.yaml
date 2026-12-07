@@ -22,4 +22,9 @@ msp:
   adc:
     temp_channel:
       ADC0: 11
+    supply_channel:
+      ADC0: 15
+    vref_channels:
+      VREF:
+        ADC0: 12
     vrsel: vdd_intref
