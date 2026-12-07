@@ -204,13 +204,24 @@ fn warn_msp_memory_issues(files: &Vec<(&PathBuf, ManualFile)>) {
                 println!("warn: {name} ram region \"{region}\" has no non-code mappings defined");
             }
 
-            for (access, mapping) in accesses.iter() {
+            for (&access, mapping) in accesses.iter() {
                 if let Some(ref retention) = mapping.retention {
                     const VALID_RETENIONS: &[&str] = &["sleep", "stop", "standby"];
 
                     if !VALID_RETENIONS.contains(&retention.as_str()) {
                         println!(
                             "warn: {name} ram region \"{region}\" defines \"{access:?}\" mapping with invalid retention \"{retention}\""
+                        );
+                    }
+                }
+
+                if access == MemoryAccess::Code {
+                    // If a ECC/parity code region is defined, an ECC or parity region must exist.
+                    if !accesses.contains_key(&MemoryAccess::Ecc)
+                        && !accesses.contains_key(&MemoryAccess::Parity)
+                    {
+                        println!(
+                            "warn: {name} ram region \"{region}\" ecc/parity code mapping is defined but no ECC or parity mappings exist"
                         );
                     }
                 }
@@ -233,11 +244,22 @@ fn warn_msp_memory_issues(files: &Vec<(&PathBuf, ManualFile)>) {
                 println!("warn: {name} flash region \"{region}\" has no non-code mappings defined");
             }
 
-            for (access, mapping) in accesses.iter() {
+            for (&access, mapping) in accesses.iter() {
                 if mapping.retention.is_some() {
                     println!(
                         "warn: {name} flash region \"{region}\" defines \"{access:?}\" mapping with retention. Flash is always retained"
                     );
+                }
+
+                if access == MemoryAccess::Code {
+                    // If a ECC/parity code region is defined, an ECC or parity region must exist.
+                    if !accesses.contains_key(&MemoryAccess::Ecc)
+                        && !accesses.contains_key(&MemoryAccess::Parity)
+                    {
+                        println!(
+                            "warn: {name} ram region \"{region}\" ecc/parity code mapping is defined but no ECC or parity mappings exist"
+                        );
+                    }
                 }
 
                 if mapping.length == 0 {
@@ -247,39 +269,6 @@ fn warn_msp_memory_issues(files: &Vec<(&PathBuf, ManualFile)>) {
                 }
             }
         }
-
-        // match datasheet {
-        //     Some(url) => {
-        //         if !REGEX.is_match(url) {
-        //             println!("warn: {} datasheet has malformed url", name);
-        //         }
-        //     }
-        //     None => println!("warn: {} has no datasheet field", name),
-        // }
-
-        // match reference_manual {
-        //     Some(url) => {
-        //         if !REGEX.is_match(url) {
-        //             println!("warn: {} reference_manual has malformed url", name);
-        //         }
-        //     }
-        //     None => println!("warn: {} has no reference_manual field", name),
-        // }
-
-        // match errata {
-        //     Some(url) => {
-        //         if !REGEX.is_match(url) {
-        //             println!("warn: {} errata has malformed url", name);
-        //         }
-        //     }
-        //     None => println!("warn: {} has no errata field", name),
-        // }
-
-        // if let Some(url) = file.docs.get(&DocType::SafetyManual)
-        //     && !REGEX.is_match(url)
-        // {
-        //     println!("warn: {} safety_manual has malformed url", name);
-        // }
     }
 }
 
