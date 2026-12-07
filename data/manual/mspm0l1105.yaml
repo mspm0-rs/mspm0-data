@@ -26,4 +26,6 @@ ram:
 
 msp:
   adc:
+    temp_channel:
+      ADC0: 11
     vrsel: vdd_intref_extref

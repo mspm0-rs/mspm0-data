@@ -22,9 +22,12 @@ flash:
 ram:
   BANK0:
     parity: { start: 0x20100000, length: 16384 }
-    unchecked: { start: 0x202000000, length: 16384 }
+    unchecked: { start: 0x20200000, length: 16384 }
     code: { start: 0x20300000, length: 16384 }
 
 msp:
   adc:
+    temp_channel:
+      ADC0: 11
+      ADC1: 12
     vrsel: vdd_intref_extref

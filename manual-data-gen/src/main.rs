@@ -44,6 +44,24 @@ pub struct MspData {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MspAdcData {
     pub vrsel: AdcVrselOption,
+
+    /// Mapping from ADC instance to channel connected to the temp sensor.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub temp_channel: BTreeMap<String, u8>,
+
+    /// Mapping from ADC instance to channel connected to the supply/battery monitor channel.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub supply_channel: BTreeMap<String, u8>,
+
+    /// Mapping from ADC instance to channel connected to a VREF.
+    ///
+    /// Some chips may have multiple VREFs.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub vref_channels: BTreeMap<String, BTreeMap<String, u8>>,
+
+    /// Mapping from ADC instance to channel connected to VBAT.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub vbat_channel: BTreeMap<String, u8>,
 }
 
 fn main() -> anyhow::Result<()> {
@@ -76,6 +94,7 @@ fn main() -> anyhow::Result<()> {
 
     println!("Verifying MSP memory info is valid");
     warn_msp_memory_issues(&files);
+    warn_msp_missing_common_adc_channels(&files);
 
     println!("Writing docs");
     write_docs(&output, &files)?;
@@ -180,7 +199,7 @@ fn warn_msp_memory_issues(files: &Vec<(&PathBuf, ManualFile)>) {
     for (path, file) in files.iter() {
         let name = path.file_stem().unwrap().to_string_lossy();
 
-        if !name.starts_with("MSPM") {
+        if !name.starts_with("mspm") {
             continue;
         }
 
@@ -268,6 +287,30 @@ fn warn_msp_memory_issues(files: &Vec<(&PathBuf, ManualFile)>) {
                     );
                 }
             }
+        }
+    }
+}
+
+fn warn_msp_missing_common_adc_channels(files: &Vec<(&PathBuf, ManualFile)>) {
+    for (path, file) in files.iter() {
+        let name = path.file_stem().unwrap().to_string_lossy();
+
+        if !name.starts_with("mspm") {
+            continue;
+        }
+
+        let Some(ref msp_data) = file.msp else {
+            println!("warn: {name} has no msp section");
+            continue;
+        };
+
+        // Supply and temp channels are universal.
+        if msp_data.adc.temp_channel.is_empty() {
+            println!("warn: {name} has no temp sensor ADC channels");
+        }
+
+        if msp_data.adc.supply_channel.is_empty() {
+            println!("warn: {name} has no supply monitor ADC channels");
         }
     }
 }

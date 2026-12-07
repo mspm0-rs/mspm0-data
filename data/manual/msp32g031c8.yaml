@@ -17,4 +17,6 @@ ram:
 
 msp:
   adc:
+    temp_channel:
+      ADC0: 28
     vrsel: vdd_intref
