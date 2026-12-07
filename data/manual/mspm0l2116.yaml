@@ -3,6 +3,27 @@ docs:
   reference_manual: https://www.ti.com/lit/pdf/SLAU847
   errata: https://www.ti.com/lit/pdf/SLAZ766
 
+flash:
+  BANK0:
+    ecc: { start: 0x00000000, length: 65536 }
+    unchecked: { start: 0x00400000, length: 65536 }
+    code: { start: 0x41800000, length: 65536 }
+  NONMAIN:
+    ecc: { start: 0x41C00000, length: 1024 }
+    unchecked: { start: 0x41C1000, length: 1024 }
+    code: { start: 0x41C20000, length: 1024 }
+  FACTORY:
+    ecc: { start: 0x41C40000, length: 512 }
+    unchecked: { start: 0x41C50000, length: 512 }
+    code: { start: 0x41C60000, length: 512 }
+
+ram:
+  BANK0:
+    # default: { start: 0x20000000, length: 12288 }
+    parity: { start: 0x20100000, length: 12288 }
+    unchecked: { start: 0x20200000, length: 12288 }
+    code: { start: 0x20300000, length: 12288 }
+
 msp:
   adc:
     vrsel: vdd_intref_extref

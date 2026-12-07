@@ -6,17 +6,17 @@ docs:
 # Table 8-4 Memory Organization
 flash:
   BANK0:
-    default: { start: 0x00000000, length: 16384 }
+    unchecked: { start: 0x00000000, length: 16384 }
   NONMAIN:
-    default: { start: 0x41C00000, length: 512 }
+    unchecked: { start: 0x41C00000, length: 512 }
   BCR_CONFIG:
-    default: { start: 0x41C00000, length: 256 }
+    unchecked: { start: 0x41C00000, length: 256 }
   FACTORY:
-    default: { start: 0x41C40000, length: 128 }
+    unchecked: { start: 0x41C40000, length: 128 }
 
 ram:
   BANK0:
-    default: { start: 0x20000000, length: 1024 }
+    unchecked: { start: 0x20000000, length: 1024 }
 
 msp:
   adc:

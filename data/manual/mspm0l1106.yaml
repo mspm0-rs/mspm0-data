@@ -3,6 +3,27 @@ docs:
   reference_manual: https://www.ti.com/lit/pdf/SLAU847
   errata: https://www.ti.com/lit/pdf/SLAZ741
 
+flash:
+  # CPU access to one of the last 8 bytes of a flash region will cause a hard fault.
+  BANK0:
+    unchecked: { start: 0x00000000, length: 65528 }
+  BANK0_ALIAS:
+    unchecked: { start: 0x00400000, length: 65528 }
+  NONMAIN:
+    unchecked: { start: 0x41C00000, length: 512 }
+  NONMAIN_ALIAS:
+    unchecked: { start: 0x41C10000, length: 512 }
+  FACTORY:
+    unchecked: { start: 0x41C40000, length: 128 }
+  FACTORY_ALIAS:
+    unchecked: { start: 0x41C50000, length: 128 }
+
+ram:
+  BANK0:
+    unchecked: { start: 0x20000000, length: 4096 }
+  BANK0_ALIAS:
+    unchecked: { start: 0x20001000, length: 4096 }
+
 msp:
   adc:
     vrsel: vdd_intref_extref

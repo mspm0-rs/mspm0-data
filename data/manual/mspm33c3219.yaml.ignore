@@ -3,6 +3,49 @@ docs:
   reference_manual: https://www.ti.com/lit/pdf/SLAU962
   errata: https://www.ti.com/lit/pdf/SLAZ769
 
+flash:
+  BANK0_NS:
+    ecc: { start: 0x00000000, length: 262144 }
+    code: { start: 0x80200000, length: 262144 }
+  BANK0_S:
+    ecc: { start: 0x10000000, length: 262144 }
+    code: { start: 0x90A00000, length: 262144 }
+  BANK1_NS:
+    ecc: { start: 0x00080000, length: 262144 }
+    code: { start: 0x80200000, length: 262144 }
+  BANK1_S:
+    ecc: { start: 0x10080000, length: 262144 }
+    code: { start: 0x90A00000, length: 262144 }
+  DATA:
+    ecc: { start: 0x80000000, length: 32768 }
+    code: { start: 0x80240000, length: 32768 }
+  NONMAIN0:
+    ecc: { start: 0x80101800, length: 2048 }
+    code: { start: 0x80260300, length: 2048 }
+  NONMAIN1:
+    ecc: { start: 0x80113800, length: 2048 }
+    code: { start: 0x80260700, length: 2048 }
+  FACTORY:
+    ecc: { start: 0x80111000, length: 512 }
+
+ram:
+  BANK0_NS:
+    ecc: { start: 0x20000000, length: 65536 }
+  BANK0_S:
+    ecc: { start: 0x30000000, length: 65536 }
+  BANK1_NS:
+    ecc: { start: 0x20010000, length: 65536, retention: sleep }
+  BANK1_S:
+    ecc: { start: 0x30010000, length: 65536, retention: sleep }
+  BANK2_NS:
+    ecc: { start: 0x20020000, length: 65536, retention: sleep }
+  BANK2_S:
+    ecc: { start: 0x30020000, length: 65536, retention: sleep }
+  BANK3_NS:
+    ecc: { start: 0x20030000, length: 65536, retention: sleep }
+  BANK3_S:
+    ecc: { start: 0x30030000, length: 65536, retention: sleep }
+
 msp:
   adc:
     vrsel: vdd_intref_extref
