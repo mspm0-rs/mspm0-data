@@ -1,6 +1,9 @@
-# mspm0-data
+# ti-mcu-data
 
-`mspm0-data` aims to produce clean machine-readable data about MSPM0 microcontroller families, including:
+`ti-mcu-data` aims to produce clean machine-readable data about a number of Texas Instruments microcontroller families including:
+- MSPM0
+- MSPM33 (future)
+- CC13xx/23xx/26xx/27xx (future)
 
 - ✔️ Base chip information
   - Packages
@@ -15,11 +18,11 @@
 
 ✔️ = done, 🚧 = work in progress, ❌ = to do
 
-The generated JSON files are [available here in the mspm0-data-generated](https://github.com/mspm0-rs/mspm0-data-generated/tree/master/data) repo.
+The generated JSON files are [available here in the ti-mcu-data-generated](https://github.com/ti-mcu-rs/ti-mcu-data-generated/tree/master/data) repo.
 
-# mspm0-metapac
+# msp-metapac
 
-The generated PAC is [available here in the mspm0-data-generated](https://github.com/mspm0-rs/mspm0-data-generated/tree/master/mspm0-metapac) repo.
+The generated PAC is [available here in the ti-mcu-data-generated](https://github.com/ti-mcu-rs/ti-mcu-data-generated/tree/master/msp-metapac) repo.
 
 # Data sources
 
@@ -64,11 +67,11 @@ are only interested in one. It's easier than it looks, and doing all families at
 - Add entries to [`perimap`](./mspm0-data-gen/src/perimap.rs), see below.
 - Add corresponding `PeripheralType` to [`GENERATE_PERIPHERALS`](./mspm0-metapac-gen/src/peripheral.rs).
 - Rebuild (`./d gen && ./d build-metapac`), then:
-  - Check `mspm0-metapac/src/chips/<chip>/pac.rs` has the right `#[path = "../../peripherals/canfd_v1.rs"]` paths.
+  - Check `msp-metapac/src/chips/<chip>/pac.rs` has the right `#[path = "../../peripherals/canfd_v1.rs"]` paths.
   - Ensure a successful build of the affected pac. e.g.
 
     ```
-    cd build/mspm0-metapac
+    cd build/msp-metapac
     cargo build --features mspm0g3507pm
     ```
 

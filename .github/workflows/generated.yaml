@@ -14,10 +14,10 @@ jobs:
     - name: Checkout generated repo
       uses: actions/checkout@v4
       with:
-        repository: mspm0-rs/mspm0-data-generated
+        repository: ti-mcu-rs/ti-mcu-data-generated
         token: ${{ secrets.ACTIONS_GITHUB_TOKEN }}
         ref: master
-        path: mspm0-data-generated
+        path: ti-mcu-data-generated
         fetch-depth: 0
 
     - name: Generate
@@ -26,17 +26,17 @@ jobs:
 
     - name: Copy generated code
       run: |
-        rm -rf ./mspm0-data-generated/data
-        rm -rf ./mspm0-data-generated/mspm0-metapac
-        cp -fr ./build/data ./mspm0-data-generated/data
-        cp -fr ./build/mspm0-metapac ./mspm0-data-generated/mspm0-metapac
+        rm -rf ./ti-mcu-data-generated/data
+        rm -rf ./ti-mcu-data-generated/mspm0-metapac
+        cp -fr ./build/data ./ti-mcu-data-generated/data
+        cp -fr ./build/msp-metapac ./ti-mcu-data-generated/msp-metapac
 
     - name: Add and commit new code
       run: |
-        cd ./mspm0-data-generated
-        git config user.name "mspm0-ci"
+        cd ./ti-mcu-data-generated
+        git config user.name "ti-mcu-data-ci"
         git config user.email ""
-        git add data mspm0-metapac
-        git commit -m "Generated from mspm0-data ${{ github.sha }}" --allow-empty
-        git tag -a mspm0-data-${{ github.sha }} -m "Generated from mspm0-data ${{ github.sha }}"
+        git add data msp-metapac
+        git commit -m "Generated from ti-mcu-data ${{ github.sha }}" --allow-empty
+        git tag -a ti-mcu-data-${{ github.sha }} -m "Generated from ti-mcu-data ${{ github.sha }}"
         git push --follow-tags
