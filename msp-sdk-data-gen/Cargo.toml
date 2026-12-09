@@ -1,5 +1,5 @@
 [package]
-name = "mspm-sdk-data-gen"
+name = "msp-sdk-data-gen"
 version = "0.1.0"
 edition = "2024"
 

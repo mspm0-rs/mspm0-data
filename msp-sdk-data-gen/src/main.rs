@@ -1,7 +1,7 @@
 use std::{collections::BTreeMap, fs, sync::LazyLock};
 
 use anyhow::{Context, anyhow, bail};
-use mspm_sdk_data_gen::{Dma, DmaTrigger};
+use msp_sdk_data_gen::{Dma, DmaTrigger};
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use regex::{Match, Regex};
 
