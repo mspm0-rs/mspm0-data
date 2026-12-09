@@ -11,7 +11,7 @@ shift
 case "$CMD" in
     download-all)
         rm -rf ./sources/
-        git clone https://github.com/mspm0-rs/mspm0-data-sources ./sources/ --recursive --shallow-submodules
+        git clone https://github.com/ti-mcu-rs/ti-mcu-data-sources ./sources/ --recursive --shallow-submodules
         cd ./sources/
         git checkout $REV
     ;;
@@ -50,7 +50,7 @@ case "$CMD" in
         cargo run --release --bin mspm0-data-gen
     ;;
     build-metapac)
-        rm -rf build/mspm0-metapac
+        rm -rf build/msp-metapac
         cargo run --release --bin mspm0-metapac-gen
     ;;
     ci)
@@ -66,7 +66,7 @@ case "$CMD" in
         # running these in parallel against one directory only makes them queue. The chips are
         # dealt out to JOBS shards instead, each with a target directory of its own: the
         # dependencies are built once per shard and the chips within a shard reuse them. The
-        # directories sit under build/mspm0-metapac/ so that `build-metapac` clears them.
+        # directories sit under build/msp-metapac/ so that `build-metapac` clears them.
         #
         # JOBS=1 restores the sequential behaviour. Do not regenerate while this runs.
         if [[ -n ${JOBS:-} ]]; then
@@ -76,7 +76,7 @@ case "$CMD" in
         else
             jobs=$(nproc)
         fi
-        chips=(build/mspm0-metapac/src/chips/*/)
+        chips=(build/msp-metapac/src/chips/*/)
         logs=$(mktemp -d)
 
         # Hand the shards one jobserver between them. Cargo is a jobserver client and takes the
@@ -93,12 +93,12 @@ case "$CMD" in
 
         for shard in $(seq 0 $((jobs - 1))); do
             (
-                export CARGO_TARGET_DIR="build/mspm0-metapac/target/shard-$shard"
+                export CARGO_TARGET_DIR="build/msp-metapac/target/shard-$shard"
 
                 for i in $(seq "$shard" "$jobs" $((${#chips[@]} - 1))); do
                     feature=$(basename "${chips[i]}")
 
-                    if cargo build --release --manifest-path build/mspm0-metapac/Cargo.toml \
+                    if cargo build --release --manifest-path build/msp-metapac/Cargo.toml \
                         --features pac,metadata,"$feature" > "$logs/$feature" 2>&1
                     then
                         rm "$logs/$feature"

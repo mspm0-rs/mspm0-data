@@ -1,5 +1,5 @@
 [package]
-name = "mspm0-metapac"
+name = "msp-metapac"
 version = "0.0.1"
 edition = "2021"
 license = "MIT OR Apache-2.0"
