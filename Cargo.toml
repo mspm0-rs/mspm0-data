@@ -29,6 +29,8 @@ syn = { version = "3.0.10", features = ["full", "parsing"] }
 proc-macro2 = "1.0.86"
 walkdir = "3.0.0"
 
+sysconfig-data-gen = { path = "sysconfig-data-gen" }
+
 # Optimize for dev experience: shortest "build+run" time after making a small change.
 [profile.release]
 debug = true

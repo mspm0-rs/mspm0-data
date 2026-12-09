@@ -1,11 +1,14 @@
-use std::{collections::BTreeMap, fs, sync::LazyLock};
+use std::{collections::BTreeMap, fs, path::PathBuf, sync::LazyLock};
 
 use anyhow::{Context, anyhow, bail};
 use msp_sdk_data_gen::{Dma, DmaTrigger};
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use regex::{Match, Regex};
+use sysconfig_data_gen::Info;
 
 fn main() -> anyhow::Result<()> {
+    let output = PathBuf::from("build/data2");
+
     let m0 = glob::glob("sources/mspm0-sdk/source/ti/devices/msp/m0p/mspm0*.h")?;
     let m33 = glob::glob("sources/mspm33-sdk/source/ti/devices/msp/m33/mspm33*.h")?;
 
@@ -66,12 +69,34 @@ fn main() -> anyhow::Result<()> {
         bail!("Error parsing headers (see above)");
     }
 
-    for (f, h) in header_data.iter() {
-        let dma = &h.as_ref().unwrap().dma;
-        println!(
-            "{f}: (u128: {}, stride: {})",
-            dma.supports_128_bit_transfers, dma.supports_stride
-        );
+    // Remove error type.
+    let header_data = header_data
+        .into_iter()
+        .map(|(family, result)| (family, result.unwrap()))
+        .collect::<Vec<_>>();
+
+    let all_chips_path = output.join("all_chips.json");
+
+    // Generate code
+    if !fs::exists(&all_chips_path).context("checking if all_chips.json exists")? {
+        bail!("all_chips.json does not exist. help: run sysconfig-data-gen")
+    }
+
+    let all_chips_reader = fs::File::open(&all_chips_path).context("open all_chips.json")?;
+    let chips = serde_json::from_reader::<_, Vec<Info>>(all_chips_reader)?;
+
+    for (family, header) in header_data.iter() {
+        for info in chips.iter() {
+            if &info.family == family {
+                let dma_chip_path = output
+                    .join(info.device_name.to_lowercase())
+                    .join("dma.json");
+
+                let dma_content = serde_json::to_string_pretty(&header.dma)?;
+                fs::write(&dma_chip_path, dma_content)
+                    .with_context(|| format!("writing {}", dma_chip_path.display()))?;
+            }
+        }
     }
 
     Ok(())

@@ -6,7 +6,10 @@ use sysconfig_data_gen::msp::PinCmIndices;
 
 use crate::GpnDevice;
 
-pub fn make_pincm_indices(gpn: &GpnDevice, sysconfig_data: &Value) -> anyhow::Result<PinCmIndices> {
+pub fn make_pincm_indices(
+    _gpn: &GpnDevice,
+    sysconfig_data: &Value,
+) -> anyhow::Result<PinCmIndices> {
     let mut indices = BTreeMap::new();
 
     let device_pins = sysconfig_data

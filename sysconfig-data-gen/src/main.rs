@@ -12,7 +12,7 @@ use anyhow::{Context as _, bail};
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use regex::Regex;
 use serde_json::Value;
-use sysconfig_data_gen::{Package, PackagePin, msp::PinCmIndices};
+use sysconfig_data_gen::{Info, Package, PackagePin, msp::PinCmIndices};
 
 use crate::{msp::make_pincm_indices, util::RegexMap};
 
@@ -59,6 +59,8 @@ fn main() -> anyhow::Result<()> {
         bail!("sysconfig directory does not exist in sources. help: clone the git submodules?");
     }
 
+    fs::create_dir_all(&output).context("create output directory")?;
+
     let gpns = get_gpns(&sysconfig_dir).context("getting gpns from sysconfig")?;
 
     // Load sysconfig data for each gpn
@@ -84,6 +86,20 @@ fn main() -> anyhow::Result<()> {
         .into_iter()
         .map(|(gpn, result)| (gpn, result.unwrap()))
         .collect::<Vec<_>>();
+
+    // Write all_chips.json
+    let all_chips = sysconfig_datas
+        .iter()
+        .map(|(gpn, _)| Info {
+            device_name: gpn.device_name.clone(),
+            family: gpn.family.clone(),
+        })
+        .collect::<Vec<_>>();
+
+    let all_chips_path = output.join("all_chips.json");
+    let all_chips_json =
+        serde_json::to_string_pretty(&all_chips).context("serialize all_chips.json")?;
+    fs::write(all_chips_path, all_chips_json).context("write all_chips.json")?;
 
     // Write family.json
     for (gpn, _) in sysconfig_datas.iter() {
