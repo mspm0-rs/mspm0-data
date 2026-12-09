@@ -7,6 +7,7 @@ pub fn generate(out_dir: &Path, chips: &BTreeMap<String, Chip>) -> anyhow::Resul
 
     fs::copy("mspm0-metapac-gen/res/build.rs", out_dir.join("build.rs"))?;
     fs::copy("mspm0-metapac-gen/res/lib.rs", out_dir.join("src/lib.rs"))?;
+    fs::copy("mspm0-metapac-gen/res/README.md", out_dir.join("README.md"))?;
     fs::copy(
         "mspm0-metapac-gen/res/metadata.rs",
         out_dir.join("src/metadata.rs"),

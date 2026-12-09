@@ -27,7 +27,7 @@ jobs:
     - name: Copy generated code
       run: |
         rm -rf ./ti-mcu-data-generated/data
-        rm -rf ./ti-mcu-data-generated/mspm0-metapac
+        rm -rf ./ti-mcu-data-generated/msp-metapac
         cp -fr ./build/data ./ti-mcu-data-generated/data
         cp -fr ./build/msp-metapac ./ti-mcu-data-generated/msp-metapac
 
