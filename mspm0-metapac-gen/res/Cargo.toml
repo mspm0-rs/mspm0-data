@@ -1,31 +1,46 @@
 [package]
 name = "msp-metapac"
 version = "0.0.1"
-edition = "2021"
+edition = "2024"
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/ti-mcu-rs/ti-mcu-data"
+description = "Peripheral Access Crate (PAC) for all Texas Instruments MSPM0/33 chips, including metadata."
 
+# `cargo publish` is unable to figure out which .rs files are needed due to the include! magic.
 include = [
-    "../*.rs",
-    "Cargo.toml"
+    "**/*.rs",
+    "**/*.x",
+    "Cargo.toml",
+    "README.md",
 ]
 
 [dependencies]
-cortex-m = "0.7.7"
+cortex-m = "0.7.10"
 
 [dependencies.cortex-m-rt]
-version = "0.7.3"
+version = "0.7.7"
 optional = true
 
 [dependencies.defmt]
-version = "1.0"
+version = "1.2.0"
 optional = true
 
 [features]
 default = ["pac"]
+
+# Build the actual PAC. Set by default.
+# If you just want the metadata, unset it with `default-features = false`.
 pac = []
+
+# Build the chip metadata.
+# If set, a const `msp_metapac::METADATA` will be exported, containing all the
+# metadata for the currently selected chip.
 metadata = []
+
+# Select the default memory.x for the currently selected chip.
 memory-x = []
-rt = ["cortex-m-rt/device"]
 
 ## Derive `defmt::Format` for the generated register types.
 defmt = ["dep:defmt"]
+
+rt = ["cortex-m-rt/device"]
