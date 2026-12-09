@@ -1,7 +1,7 @@
 use std::{collections::BTreeMap, fs, path::PathBuf, sync::LazyLock};
 
 use anyhow::{Context, anyhow, bail};
-use msp_sdk_data_gen::{Dma, DmaTrigger};
+use msp_sdk_data_gen::{Dma, DmaChannel, DmaTrigger};
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use regex::{Match, Regex};
 use sysconfig_data_gen::Info;
@@ -117,8 +117,15 @@ static DMA_U128_SUPPORT: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"#define\s+DMA_SYS_MMR_LLONG\s+\(1\)").unwrap());
 static DMA_STRIDE_SUPPORT: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"#define\s+DMA_SYS_MMR_STRIDE\s+\(1\)").unwrap());
+static DMA_CHANNEL_COUNT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"#define DMA(?<instance>\d+)?_SYS_N_DMA_CHANNEL\s+\((?<count>\d+)\)").unwrap()
+});
+static DMA_FULL_CHANNEL_COUNT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"#define DMA(?<instance>\d+)?_SYS_N_DMA_FULL_CHANNEL\s+\((?<count>\d+)\)").unwrap()
+});
 
 fn parse_header_data<'a>(family: &'a str, header: &str) -> (&'a str, anyhow::Result<HeaderData>) {
+    let mut instances = BTreeMap::new();
     let mut dma_triggers = Vec::new();
     let dma_trigger_captures = DMA_TRIGGER_PATTERN.captures_iter(header);
 
@@ -163,16 +170,102 @@ fn parse_header_data<'a>(family: &'a str, header: &str) -> (&'a str, anyhow::Res
     // C321x does not contain the DMA stride define but does support it.
     let supports_stride = DMA_STRIDE_SUPPORT.is_match(header) || family == "mspm33c321x";
 
-    // TODO: Look at channel count (and full channel count) for each instance to figure out what instances exist.
+    for capture in DMA_CHANNEL_COUNT.captures_iter(header) {
+        let instance = capture
+            .name("instance")
+            .as_ref()
+            .map(Match::as_str)
+            .unwrap_or_default();
+
+        // Multi-DMA chips need to be excluded...
+        if is_multiple_dma_family(family) && instance.is_empty() {
+            continue;
+        }
+
+        let count = &capture["count"];
+        let count = match count.parse::<u8>() {
+            Ok(c) => c,
+            Err(err) => {
+                return (
+                    family,
+                    Err(anyhow!(
+                        "DMA{instance}_SYS_N_DMA_CHANNEL is not defined to a number: {err}"
+                    )),
+                );
+            }
+        };
+
+        instances
+            .entry(format!("DMA{instance}"))
+            .or_insert_with(|| {
+                let mut channels = Vec::with_capacity(count as usize);
+
+                for index in 0..count as usize {
+                    channels.push(DmaChannel {
+                        name: format!("DMA{instance}_CH{index}"),
+                        full: false,
+                    });
+                }
+
+                channels
+            });
+    }
+
+    // Turn lower number channels into full channels if any are defineed.
+    for capture in DMA_FULL_CHANNEL_COUNT.captures_iter(header) {
+        let instance = capture
+            .name("instance")
+            .as_ref()
+            .map(Match::as_str)
+            .unwrap_or_default();
+
+        // Multi-DMA chips need to be excluded...
+        if is_multiple_dma_family(family) && instance.is_empty() {
+            continue;
+        }
+
+        let count = &capture["count"];
+        let count = match count.parse::<u8>() {
+            Ok(c) => c,
+            Err(err) => {
+                return (
+                    family,
+                    Err(anyhow!(
+                        "DMA{instance}_SYS_N_DMA_FULL_CHANNEL is not defined to a number: {err}"
+                    )),
+                );
+            }
+        };
+
+        let instance = match instances
+            .get_mut(&format!("DMA{instance}"))
+            .with_context(|| {
+                format!(
+                    "DMA{instance}_SYS_N_DMA_FULL_CHANNEL is defined but not DMA_SYS_N_DMA_CHANNEL"
+                )
+            }) {
+            Ok(i) => i,
+            Err(err) => return (family, Err(err)),
+        };
+
+        instance
+            .iter_mut()
+            .take(count as usize)
+            .for_each(|c| c.full = true);
+    }
 
     let dma = Dma {
-        instances: BTreeMap::new(),
+        instances,
         dma_triggers,
         supports_128_bit_transfers,
         supports_stride,
     };
 
     (family, Ok(HeaderData { dma }))
+}
+
+fn is_multiple_dma_family(family: &str) -> bool {
+    family == "mspm33c321x"
 }
 
 static UNICOMM_PATTERN: LazyLock<Regex> = LazyLock::new(|| {

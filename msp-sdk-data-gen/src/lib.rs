@@ -52,6 +52,8 @@ pub struct Dma {
 /// Information about a DMA channel.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DmaChannel {
+    pub name: String,
+
     /// Is this a full channel?
     pub full: bool,
 }
